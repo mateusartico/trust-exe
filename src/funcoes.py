@@ -10,7 +10,7 @@ def calcular_pontos(pontos_atual, acertou):
     """Soma ou subtrai pontos com base no acerto."""
     if acertou:
         return pontos_atual + PONTOS_ACERTO
-    return pontos_atual + PONTOS_ERRO
+    return max(0, pontos_atual + PONTOS_ERRO)
 
 
 def atualizar_erros(erros_atual, acertou):
