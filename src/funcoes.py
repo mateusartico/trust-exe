@@ -1,16 +1,43 @@
-def calcular_pontos(pontos_atual, pontos_ganhos):
-    """Soma os pontos ganhos à pontuação atual."""
-    return pontos_atual + pontos_ganhos
+from src.config import PONTOS_ACERTO, PONTOS_ERRO, MAX_ERROS
 
 
-def tomar_dano(vida_atual, dano):
-    """Reduz a vida atual com base no dano recebido."""
-    return vida_atual - dano
+def avaliar_resposta(acao_jogador, resposta_certa):
+    """Retorna True se a ação do jogador bate com a resposta correta."""
+    return acao_jogador == resposta_certa
 
 
-def jogador_perdeu(vidas):
-    """Indica se o jogador ficou sem vidas."""
-    return vidas <= 0
+def calcular_pontos(pontos_atual, acertou):
+    """Soma ou subtrai pontos com base no acerto."""
+    if acertou:
+        return pontos_atual + PONTOS_ACERTO
+    return max(0, pontos_atual + PONTOS_ERRO)
+
+
+def atualizar_erros(erros_atual, acertou):
+    """Incrementa o contador de erros se a resposta estiver errada."""
+    if not acertou:
+        return erros_atual + 1
+    return erros_atual
+
+
+def jogo_acabou(erros, indice_situacao, total_situacoes):
+    """Retorna True se o jogador esgotou os erros ou terminou todas as situações."""
+    return erros >= MAX_ERROS or indice_situacao >= total_situacoes
+
+
+def calcular_resultado(pontos, erros, total_situacoes):
+    """Retorna uma string com a classificação final do jogador."""
+    acertos = total_situacoes - erros
+    percentual = acertos / total_situacoes
+
+    if percentual >= 0.875:
+        return "SUPERVISOR EXEMPLAR"
+    elif percentual >= 0.625:
+        return "ANALISTA CONFIÁVEL"
+    elif percentual >= 0.375:
+        return "OPERADOR IMPRECISO"
+    else:
+        return "CONFIANÇA CEGA DETECTADA"
 
 
 def limitar_valor(valor, minimo, maximo):
@@ -22,6 +49,6 @@ def limitar_valor(valor, minimo, maximo):
     return valor
 
 
-def verificar_colisao(retangulo_1, retangulo_2):
-    """Verifica sobreposição entre dois retângulos do Pygame."""
-    return retangulo_1.colliderect(retangulo_2)
+def jogador_perdeu(erros):
+    """Indica se o jogador atingiu o limite de erros."""
+    return erros >= MAX_ERROS
