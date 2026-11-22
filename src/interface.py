@@ -6,7 +6,7 @@ from src.config import (
 
 # Margens e espaçamentos
 MARGEM        = 40
-LINHA_ALTURA  = 26
+LINHA_ALTURA  = 28
 
 
 def _fonte(tamanho, negrito=False):
