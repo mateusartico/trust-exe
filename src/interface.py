@@ -150,7 +150,7 @@ def desenhar_tela_resultado(surface, pontos, erros, total_situacoes, resultado, 
     acertos = total_situacoes - erros
 
     # Título
-    cor_res = VERDE if "EXEMPLAR" in resultado or "CONFIÁVEL" in resultado else VERMELHO
+    cor_res = VERDE if "EXEMPLAR" in resultado or "CONFIÁVEL" in resultado else AMARELO
     tit = fonte_tit.render(resultado, True, cor_res)
     surface.blit(tit, (LARGURA_TELA // 2 - tit.get_width() // 2, 130))
 
