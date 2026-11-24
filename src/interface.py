@@ -6,7 +6,7 @@ from src.config import (
 
 # Margens e espaçamentos
 MARGEM        = 40
-LINHA_ALTURA  = 28
+LINHA_ALTURA  = 26
 
 
 def _fonte(tamanho, negrito=False):
@@ -150,7 +150,7 @@ def desenhar_tela_resultado(surface, pontos, erros, total_situacoes, resultado, 
     acertos = total_situacoes - erros
 
     # Título
-    cor_res = VERDE if "EXEMPLAR" in resultado or "CONFIÁVEL" in resultado else AMARELO
+    cor_res = VERDE if "EXEMPLAR" in resultado or "CONFIÁVEL" in resultado else VERMELHO
     tit = fonte_tit.render(resultado, True, cor_res)
     surface.blit(tit, (LARGURA_TELA // 2 - tit.get_width() // 2, 130))
 
