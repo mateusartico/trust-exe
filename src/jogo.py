@@ -1,74 +1,67 @@
 import pygame
+import random
 
 from src.config import (
-    LARGURA_TELA,
-    ALTURA_TELA,
-    FPS,
-    TITULO_JOGO,
-    CINZA,
-    CAMINHO_RECORDE,
-    CAMINHO_SPRITES,
+    LARGURA_TELA, ALTURA_TELA, FPS,
+    TITULO_JOGO, TOTAL_SITUACOES,
+    CAMINHO_RECORDE, CAMINHO_RANKING,
+)
+from src.situacoes import SITUACOES
+from src.funcoes import (
+    avaliar_resposta,
+    calcular_pontos,
+    atualizar_erros,
+    jogo_acabou,
+    calcular_resultado,
+    jogador_perdeu,
+)
+from src.dados import (
+    carregar_recorde,
+    salvar_recorde,
+    salvar_no_ranking,
+)
+from src.interface import (
+    desenhar_tela_inicial,
+    desenhar_situacao,
+    desenhar_feedback,
+    desenhar_tela_resultado,
 )
 
-from src.funcoes import (
-    calcular_pontos,
-    jogador_perdeu,
-    limitar_valor,
-    verificar_colisao,
-    tomar_dano,
-)
-from src.sprites import pegar_sprite
-from src.dados import (
-    salvar_recorde,
-    carregar_recorde,
-)
+# Estados possíveis da máquina de estados do jogo
+ESTADO_INICIO     = "inicio"
+ESTADO_JOGANDO    = "jogando"
+ESTADO_FEEDBACK   = "feedback"
+ESTADO_RESULTADO  = "resultado"
+
+
+def _sortear_situacoes():
+    """Retorna uma lista embaralhada com TOTAL_SITUACOES situações."""
+    copia = SITUACOES[:]
+    random.shuffle(copia)
+    return copia[:TOTAL_SITUACOES]
 
 
 def executar_jogo():
-    """Executa o loop principal do jogo e controla estado, colisões e pontuação."""
+    """Loop principal do TRUST.exe com máquina de estados."""
     pygame.init()
-    
-
     tela = pygame.display.set_mode((LARGURA_TELA, ALTURA_TELA))
     pygame.display.set_caption(TITULO_JOGO)
-
     relogio = pygame.time.Clock()
-    rodando = True
 
-    # 1. Carregando as imagens recortadas do Spritesheet
-
-
-    # Jogador: usando tamanho 110x110 para capturar o quadrado perfeitamente
-    player_image = pegar_sprite(CAMINHO_SPRITES, x=110, y=120, width=190, height=190, scale=0.5)
-
-    # Gema pequena: usando tamanho 64x64
-    gem_image    = pegar_sprite(CAMINHO_SPRITES, x=900, y=690, width=200, height=200, scale=0.5)
-
-    # Morcego: usando tamanho 180x120 por causa das asas abertas
-    bat_image    = pegar_sprite(CAMINHO_SPRITES, x=905, y=1060, width=200, height=130, scale=0.5)
-    
-    # 2. Criando a estrutura de Sprites usando Dicionários
-    jogador = {
-        "imagem": player_image,
-        "rect": player_image.get_rect(topleft=(100, 100))
-    }
-
-    gema = {
-        "imagem": gem_image,
-        "rect": gem_image.get_rect(topleft=(500, 300))
-    }
-    
-    inimigo = {
-        "imagem": bat_image,
-        "rect": bat_image.get_rect(topleft=(200, 500))
-    }
-
-    velocidade = 5
-    pontos = 0
-    vidas = 3
     recorde = carregar_recorde(CAMINHO_RECORDE)
 
-    # Loop principal: processa entrada, atualiza estado e renderiza a cena.
+    # Variáveis de partida
+    situacoes     = []
+    indice        = 0
+    pontos        = 0
+    erros         = 0
+    feedback_txt  = ""
+    acertou_last  = False
+    resultado     = ""
+
+    estado = ESTADO_INICIO
+    rodando = True
+
     while rodando:
         relogio.tick(FPS)
 
@@ -76,67 +69,87 @@ def executar_jogo():
             if evento.type == pygame.QUIT:
                 rodando = False
 
-        teclas = pygame.key.get_pressed()
+            if evento.type == pygame.KEYDOWN:
 
-        # Movimentação alterando direto os eixos X e Y do retângulo do jogador
-        if teclas[pygame.K_LEFT]:
-            jogador["rect"].x -= velocidade
-        if teclas[pygame.K_RIGHT]:
-            jogador["rect"].x += velocidade
-        if teclas[pygame.K_UP]:
-            jogador["rect"].y -= velocidade
-        if teclas[pygame.K_DOWN]:
-            jogador["rect"].y += velocidade
+                # --- Tela inicial ---
+                if estado == ESTADO_INICIO:
+                    if evento.key == pygame.K_RETURN:
+                        situacoes = _sortear_situacoes()
+                        indice    = 0
+                        pontos    = 0
+                        erros     = 0
+                        estado    = ESTADO_JOGANDO
 
-        # Limitando o jogador dentro das bordas da tela usando as propriedades do Rect
-        jogador["rect"].x = limitar_valor(jogador["rect"].x, 0, LARGURA_TELA - jogador["rect"].width)
-        jogador["rect"].y = limitar_valor(jogador["rect"].y, 0, ALTURA_TELA - jogador["rect"].height)
+                # --- Tela de jogo ---
+                elif estado == ESTADO_JOGANDO:
+                    acao = None
+                    if evento.key == pygame.K_a:
+                        acao = "ACEITAR"
+                    elif evento.key == pygame.K_r:
+                        acao = "REVISAR"
+                    elif evento.key == pygame.K_x:
+                        acao = "REJEITAR"
 
-        # Verificação de colisão com a Gema (antigo 'item')
-        if verificar_colisao(jogador["rect"], gema["rect"]):
-            pontos = calcular_pontos(pontos, 10)
+                    if acao is not None:
+                        situacao_atual = situacoes[indice]
+                        acertou_last   = avaliar_resposta(acao, situacao_atual["resposta_certa"])
+                        feedback_txt   = situacao_atual["feedback"][acao]
+                        pontos         = calcular_pontos(pontos, acertou_last)
+                        erros          = atualizar_erros(erros, acertou_last)
+                        estado         = ESTADO_FEEDBACK
 
-            # Move a gema de lugar ao coletar
-            gema["rect"].x += 80
-            gema["rect"].y += 50
+                # --- Tela de feedback ---
+                elif estado == ESTADO_FEEDBACK:
+                    if evento.key == pygame.K_RETURN:
+                        indice += 1
+                        if jogo_acabou(erros, indice, len(situacoes)):
+                            resultado = calcular_resultado(pontos, erros, len(situacoes))
+                            if pontos > recorde:
+                                recorde = pontos
+                                salvar_recorde(CAMINHO_RECORDE, recorde)
+                            salvar_no_ranking(CAMINHO_RANKING, pontos, resultado)
+                            estado = ESTADO_RESULTADO
+                        else:
+                            estado = ESTADO_JOGANDO
 
-            # Se a gema sair da tela, volta para uma posição segura
-            if gema["rect"].x > LARGURA_TELA - gema["rect"].width:
-                gema["rect"].x = 50
-            if gema["rect"].y > ALTURA_TELA - gema["rect"].height:
-                gema["rect"].y = 50
+                # --- Tela de resultado ---
+                elif estado == ESTADO_RESULTADO:
+                    if evento.key == pygame.K_RETURN:
+                        situacoes = _sortear_situacoes()
+                        indice    = 0
+                        pontos    = 0
+                        erros     = 0
+                        estado    = ESTADO_JOGANDO
+                    elif evento.key == pygame.K_ESCAPE:
+                        rodando = False
 
-        # Verificação de colisão com o Inimigo
-        if verificar_colisao(jogador["rect"], inimigo["rect"]):
-            vidas = tomar_dano(vidas, 1)
+        # --- Renderização por estado ---
+        if estado == ESTADO_INICIO:
+            desenhar_tela_inicial(tela)
 
-            # Afasta o inimigo ao colidir
-            inimigo["rect"].x += 80
-            inimigo["rect"].y += 50
+        elif estado == ESTADO_JOGANDO:
+            desenhar_situacao(
+                tela,
+                situacoes[indice],
+                indice + 1,
+                len(situacoes),
+                pontos,
+                erros,
+            )
 
-            if inimigo["rect"].x > LARGURA_TELA - inimigo["rect"].width:
-                inimigo["rect"].x = 50
-            if inimigo["rect"].y > ALTURA_TELA - inimigo["rect"].height:
-                inimigo["rect"].y = 50
+        elif estado == ESTADO_FEEDBACK:
+            desenhar_situacao(
+                tela,
+                situacoes[indice],
+                indice + 1,
+                len(situacoes),
+                pontos,
+                erros,
+            )
+            desenhar_feedback(tela, feedback_txt, acertou_last)
 
-        # Regras de fim de jogo e recorde
-        if jogador_perdeu(vidas):
-            rodando = False
-
-        if pontos > recorde:
-            recorde = pontos
-            salvar_recorde(CAMINHO_RECORDE, recorde)
-
-        pygame.display.set_caption(
-            f"{TITULO_JOGO} | Pontos: {pontos} | Recorde: {recorde} | Vidas: {vidas}"
-        )
-
-        tela.fill(CINZA)
-
-        # Desenhando os elementos na tela passando a imagem e o rect de cada dicionário
-        tela.blit(gema["imagem"], gema["rect"])
-        tela.blit(inimigo["imagem"], inimigo["rect"])
-        tela.blit(jogador["imagem"], jogador["rect"])
+        elif estado == ESTADO_RESULTADO:
+            desenhar_tela_resultado(tela, pontos, erros, len(situacoes), resultado, recorde)
 
         pygame.display.flip()
 
