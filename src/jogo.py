@@ -40,6 +40,8 @@ def _sortear_situacoes():
     random.shuffle(copia)
     return copia[:TOTAL_SITUACOES]
 
+# versao anterior usava lista fixa, agora embaralha a cada partida
+
 
 def executar_jogo():
     """Loop principal do TRUST.exe com máquina de estados."""
