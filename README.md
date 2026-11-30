@@ -5,7 +5,7 @@ Projeto final da disciplina de Introdução a Algoritmos/Programação, desenvol
 ## Integrantes do grupo
 
 - Mateus Artico
-- Edu
+- Eddu Fernandes 
 - Lucas Freitas
 
 ## Estrutura do projeto
