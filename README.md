@@ -46,20 +46,19 @@ Projeto final da disciplina de Introdução a Algoritmos/Programação, desenvol
 
 ## Controles
 
-| Tecla | Ação |
-|---|---|
-| `A` | ACEITAR a decisão da IA |
-| `R` | REVISAR a decisão da IA |
-| `X` | REJEITAR a decisão da IA |
-| `ENTER` | Confirmar / avançar |
-| `ESC` | Sair do jogo (na tela de resultado) |
+| Tecla     | Ação
+| `A`       | ACEITAR a decisão da IA
+| `R`       | REVISAR a decisão da IA
+| `X`       | REJEITAR a decisão da IA
+| `ENTER`   | Confirmar / avançar
+| `ESC`     | Sair do jogo (na tela de resultado)
 
 ## Como executar o projeto
 
 ### 1. Clonar o repositório
 
 ```bash
-git clone LINK_DO_REPOSITORIO
+git clone https://github.com/mateusartico/trust-exe
 cd trust-exe
 ```
 
